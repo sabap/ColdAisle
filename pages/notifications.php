@@ -7,6 +7,20 @@ App::boot();
 $user = App::requirePermission('view_notifications');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && App::verifyCsrf($_POST['_csrf'] ?? '')) {
+    $postAction = (string)($_POST['action'] ?? '');
+    if ($postAction === 'approve_device_delete' || $postAction === 'deny_device_delete') {
+        $requestId = (int)($_POST['request_id'] ?? 0);
+        try {
+            $result = $postAction === 'approve_device_delete'
+                ? DeviceDeleteService::approve($user, $requestId, (string)($_POST['decision_note'] ?? ''))
+                : DeviceDeleteService::deny($user, $requestId, (string)($_POST['decision_note'] ?? ''));
+        } catch (Throwable $e) {
+            App::log('Device delete decision failed: ' . $e->getMessage(), 'error');
+            $result = ['ok' => false, 'message' => 'The deletion request could not be saved.'];
+        }
+        App::flash(!empty($result['ok']) ? 'success' : 'error', (string)($result['message'] ?? 'The deletion request could not be saved.'));
+        App::redirect('pages/notifications.php');
+    }
     if (($_POST['action'] ?? '') === 'mark_read') {
         Database::query(
             'UPDATE notifications SET is_read = 1 WHERE notification_id = ? AND (user_id = ? OR user_id IS NULL)',
@@ -35,11 +49,36 @@ try {
 if ($notes && class_exists('NotificationAlertStatus')) {
     $notes = NotificationAlertStatus::enrich($notes);
 }
+$deleteRequests = [];
+$deleteRequestIds = [];
+foreach ($notes as $n) {
+    if ((string)($n['entity_type'] ?? '') === 'device_delete_request') {
+        $rid = (int)($n['entity_id'] ?? 0);
+        if ($rid > 0) {
+            $deleteRequestIds[$rid] = $rid;
+        }
+    }
+}
+if ($deleteRequestIds) {
+    try {
+        DeviceDeleteService::ensureTable();
+        $ph = implode(',', array_fill(0, count($deleteRequestIds), '?'));
+        $reqRows = Database::fetchAll(
+            "SELECT * FROM device_delete_requests WHERE request_id IN ($ph)",
+            array_values($deleteRequestIds)
+        );
+        foreach ($reqRows as $reqRow) {
+            $deleteRequests[(int)$reqRow['request_id']] = $reqRow;
+        }
+    } catch (Throwable $e) {
+        $deleteRequests = [];
+    }
+}
 
 layout_header('Notifications', $user, 'dashboard');
 ?>
 <div class="flex-between mb-2">
-    <p class="text-muted mb-0">ICMP, power, environmental, disposal, audit, and system notices. Green check = condition cleared (history retained). Configure routing under Settings → Alerts &amp; notifications.</p>
+    <p class="text-muted mb-0">ICMP, power, environmental, disposal, audit, device deletion, and system notices for this user. Green check = condition cleared (history retained). Configure routing under Settings → Alerts &amp; notifications.</p>
     <form method="post">
         <input type="hidden" name="_csrf" value="<?= App::e(App::csrfToken()) ?>">
         <input type="hidden" name="action" value="mark_all">
@@ -91,6 +130,32 @@ layout_header('Notifications', $user, 'dashboard');
                     <td><?= App::e($title) ?></td>
                     <td style="font-size:.85rem;max-width:28rem"><?= App::e((string)($n['message'] ?? '')) ?></td>
                     <td>
+                        <?php
+                        $delReq = null;
+                        if ((string)($n['entity_type'] ?? '') === 'device_delete_request') {
+                            $delReq = $deleteRequests[(int)($n['entity_id'] ?? 0)] ?? null;
+                        }
+                        $delPending = $delReq && (string)($delReq['status'] ?? '') === 'pending';
+                        $delCanDecide = $delPending && DeviceDeleteService::canDecide($user, $delReq);
+                        ?>
+                        <?php if ($delPending): ?>
+                            <a class="btn btn-sm btn-secondary" href="<?= App::e(App::url('pages/devices.php?id=' . (int)$delReq['device_id'])) ?>">Open device</a>
+                        <?php endif; ?>
+                        <?php if ($delCanDecide): ?>
+                            <form method="post" style="margin-top:.35rem" onsubmit="return confirm('Delete this device from inventory? This does not decommission it.');">
+                                <input type="hidden" name="_csrf" value="<?= App::e(App::csrfToken()) ?>">
+                                <input type="hidden" name="action" value="approve_device_delete">
+                                <input type="hidden" name="request_id" value="<?= (int)$delReq['request_id'] ?>">
+                                <button class="btn btn-sm btn-danger" type="submit">Approve and delete</button>
+                            </form>
+                            <form method="post" class="device-delete-actions">
+                                <input type="hidden" name="_csrf" value="<?= App::e(App::csrfToken()) ?>">
+                                <input type="hidden" name="action" value="deny_device_delete">
+                                <input type="hidden" name="request_id" value="<?= (int)$delReq['request_id'] ?>">
+                                <input class="form-control" name="decision_note" maxlength="500" placeholder="Note (optional)">
+                                <button class="btn btn-sm btn-secondary" type="submit">Deny</button>
+                            </form>
+                        <?php endif; ?>
                         <?php if (empty($n['is_read'])): ?>
                         <form method="post">
                             <input type="hidden" name="_csrf" value="<?= App::e(App::csrfToken()) ?>">

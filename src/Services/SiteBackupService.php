@@ -1180,6 +1180,7 @@ class SiteBackupService
             'work_orders' => 63,
             'work_order_items' => 64,
             'asset_events' => 65,
+            'device_delete_requests' => 66,
             'notifications' => 70,
             'cabinet_audits' => 80,
             'audit_jobs' => 81,

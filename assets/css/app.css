@@ -427,11 +427,50 @@ body.gs-palette-open { overflow: hidden; }
   .page-title { display: none; }
   .list-search-form .form-control { width: 100%; }
 }
-.notif-badge {
-  background: var(--danger); color: #fff; border-radius: 999px;
-  min-width: 22px; height: 22px; display: grid; place-items: center;
-  font-size: .75rem; font-weight: 700; padding: 0 .4rem;
+.notif-bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--text);
+  text-decoration: none;
+  border-radius: 8px;
+  flex: 0 0 auto;
 }
+.notif-bell:hover { background: rgba(148, 163, 184, 0.16); color: var(--text); }
+.notif-bell-icon { width: 1.35rem; height: 1.35rem; display: block; }
+.notif-bell-count {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  min-width: .95rem;
+  height: .95rem;
+  padding: 0 .22rem;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #fff;
+  font-size: .62rem;
+  font-weight: 700;
+  line-height: .95rem;
+  text-align: center;
+  box-shadow: 0 0 0 2px #0f172a;
+}
+.notif-bell-count[hidden] { display: none !important; }
+.device-delete-fold { margin: 0 0 1rem; }
+.device-delete-fold > summary { cursor: pointer; list-style: none; display: inline-flex; }
+.device-delete-fold > summary::-webkit-details-marker { display: none; }
+.device-delete-panel { margin-top: .75rem; max-width: 40rem; }
+.device-delete-reason { white-space: pre-wrap; margin: .35rem 0 0; }
+.device-delete-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  align-items: center;
+  margin-top: .75rem;
+}
+.device-delete-actions .form-control { width: 16rem; max-width: 100%; }
 .content { padding: 1.25rem 1.5rem 2rem; flex: 1; }
 
 /* Users: presence */

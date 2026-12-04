@@ -983,13 +983,39 @@ GO
 CREATE NONCLUSTERED INDEX IX_work_orders_itsm_request ON work_orders(itsm_request_id);
 GO
 
+-- Device deletion requests. No foreign key to devices: the row stays after the device is removed.
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'device_delete_requests')
+CREATE TABLE device_delete_requests (
+    request_id INT IDENTITY(1,1) PRIMARY KEY,
+    device_id INT NOT NULL,
+    device_label NVARCHAR(200) NOT NULL,
+    device_serial NVARCHAR(100) NULL,
+    device_asset_tag NVARCHAR(100) NULL,
+    cabinet_name NVARCHAR(200) NULL,
+    explanation NVARCHAR(MAX) NOT NULL,
+    status NVARCHAR(20) NOT NULL CONSTRAINT DF_ddr_status DEFAULT 'pending',
+    requested_by INT NOT NULL,
+    requested_by_name NVARCHAR(200) NULL,
+    requested_at DATETIME2 NOT NULL CONSTRAINT DF_ddr_requested DEFAULT SYSUTCDATETIME(),
+    decided_by INT NULL,
+    decided_by_name NVARCHAR(200) NULL,
+    decided_at DATETIME2 NULL,
+    decision_note NVARCHAR(500) NULL,
+    CONSTRAINT CK_ddr_status CHECK (status IN ('pending', 'approved', 'denied', 'cancelled'))
+);
+GO
+
+IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'UX_ddr_one_pending')
+CREATE UNIQUE INDEX UX_ddr_one_pending ON device_delete_requests(device_id) WHERE status = 'pending';
+GO
+
 IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'notifications')
 CREATE TABLE notifications (
     notification_id BIGINT IDENTITY(1,1) PRIMARY KEY,
     user_id INT NULL REFERENCES users(user_id),
     title NVARCHAR(200) NOT NULL,
     message NVARCHAR(MAX) NOT NULL,
-    category NVARCHAR(50) NOT NULL DEFAULT 'info', -- info, warning, disposal, audit, system, power, icmp, env
+    category NVARCHAR(50) NOT NULL DEFAULT 'info', -- info, warning, disposal, audit, system, power, icmp, env, device_delete
     entity_type NVARCHAR(50) NULL,
     entity_id INT NULL,
     is_read BIT NOT NULL DEFAULT 0,

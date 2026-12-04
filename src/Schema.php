@@ -1040,6 +1040,9 @@ class Schema
             self::ensureIpam();
             self::ensureAirflow();
             self::ensureFirewalls();
+            if (class_exists('DeviceDeleteService')) {
+                DeviceDeleteService::ensureTable();
+            }
 
             // Rare idempotent reshapes / backfills (not only ADD column)
             self::runIdempotentReshapes();
@@ -1148,6 +1151,10 @@ class Schema
             'import_id_map' => ['map_id', 'source', 'entity_type', 'source_id', 'local_id'],
             'disposal_vendors' => ['vendor_id', 'name'],
             'disposals' => ['stage', 'vendor_id', 'change_ticket', 'notification_sent', 'notification_sent_at'],
+            'device_delete_requests' => [
+                'request_id', 'device_id', 'device_label', 'explanation', 'status',
+                'requested_by', 'requested_at', 'decided_by', 'decided_at',
+            ],
             'notifications' => ['notification_id', 'user_id', 'title', 'category', 'is_read', 'is_cleared', 'cleared_at'],
             'password_reset_tokens' => ['token_id', 'user_id', 'token_hash', 'expires_at'],
             'api_tokens' => ['token_id', 'user_id', 'token_prefix', 'token_hash', 'scopes'],

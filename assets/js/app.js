@@ -208,25 +208,35 @@
           const data = await api.api(q);
           if (!data || !data.ok) return;
 
-          // Badge
-          const badge = document.querySelector('.notif-badge');
           const unread = typeof data.unread === 'number' ? data.unread : 0;
-          if (badge) {
-            if (unread > 0) {
-              badge.textContent = String(unread);
-              badge.hidden = false;
-              badge.style.display = '';
-            } else {
-              badge.hidden = true;
-            }
+          const counts = document.querySelectorAll('.notif-bell-count');
+          if (counts.length) {
+            document.querySelectorAll('.notif-bell').forEach(function (bell) {
+              bell.setAttribute('aria-label', unread > 0
+                ? ('Notifications, ' + unread + ' unread')
+                : 'Notifications');
+            });
+            counts.forEach(function (badge) {
+              if (unread > 0) {
+                badge.textContent = String(unread);
+                badge.hidden = false;
+              } else {
+                badge.textContent = '';
+                badge.hidden = true;
+              }
+            });
           } else if (unread > 0) {
             const actions = document.querySelector('.topbar-actions');
-            if (actions) {
+            if (actions && !actions.querySelector('.notif-bell')) {
               const a = document.createElement('a');
-              a.className = 'notif-badge';
+              a.className = 'notif-bell';
               a.href = (api.baseUrl || '').replace(/\/$/, '') + '/pages/notifications.php';
               a.title = 'Notifications';
-              a.textContent = String(unread);
+              a.setAttribute('aria-label', 'Notifications, ' + unread + ' unread');
+              const badge = document.createElement('span');
+              badge.className = 'notif-bell-count';
+              badge.textContent = String(unread);
+              a.appendChild(badge);
               actions.appendChild(a);
             }
           }

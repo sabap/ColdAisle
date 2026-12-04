@@ -570,6 +570,8 @@ $privilegedKeys = array_flip(AuthManager::privilegedPermissionKeys());
         <p class="text-muted" style="font-size:.85rem;margin:0 0 .75rem">
             <strong>Viewer</strong> is the visitor role: view IPAM, cannot assign addresses or change prefixes.
             Floor plan, datacenters, and cabinets share one Edit permission. Users and Settings stay Global Admin only.
+            Delete devices is off until it is ticked. A ticked role can request deletion, with a written reason.
+            A different Global Admin approves it before the device is removed, and the request stays in the audit log.
         </p>
     </div>
     <div class="card-body flush" style="overflow:auto">
@@ -649,7 +651,7 @@ $privilegedKeys = array_flip(AuthManager::privilegedPermissionKeys());
                                            <?= $hasEdit ? 'checked' : '' ?>
                                            <?= $editLocked ? 'disabled' : '' ?>
                                            <?= $editKey === 'edit_infrastructure' ? 'data-sync="infra-' . $rid . '"' : '' ?>
-                                           title="Edit">
+                                           title="<?= App::e((string)($mod['edit_title'] ?? 'Edit')) ?>">
                                 <?php else: ?>
                                     <span class="text-muted">—</span>
                                 <?php endif; ?>

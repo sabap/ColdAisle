@@ -42,7 +42,8 @@ function layout_help_catalog(): array
             'title' => 'Devices',
             'html' => '<p>IT assets in U slots: servers, switches, storage, chassis children.</p>'
                 . '<ul><li>Templates are the catalog (vendor/model/U/ports) — create once, add many.</li>'
-                . '<li>Connect ports for cabling. Dell uses the iDRAC host for SNMP.</li></ul>',
+                . '<li>Connect ports for cabling. Dell uses the iDRAC host for SNMP.</li>'
+                . '<li>Request deletion removes a duplicate from inventory. It needs a written reason and a different Global Admin’s approval. Decommission is the disposal workflow.</li></ul>',
         ],
         'device_templates' => [
             'title' => 'Device templates',

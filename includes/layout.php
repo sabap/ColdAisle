@@ -170,6 +170,21 @@ function layout_nav_item_is_active(string $active, string $key): bool
     return false;
 }
 
+function layout_notif_bell(int $unread): void
+{
+    $label = $unread > 0 ? 'Notifications, ' . $unread . ' unread' : 'Notifications';
+    ?>
+    <a class="notif-bell" href="<?= App::e(App::url('pages/notifications.php')) ?>"
+       title="Notifications"
+       aria-label="<?= App::e($label) ?>">
+        <svg class="notif-bell-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path fill="currentColor" d="M12 2.5a6.5 6.5 0 0 0-6.5 6.5v2.7L3.4 15.2a1.2 1.2 0 0 0 1 1.9h15.2a1.2 1.2 0 0 0 1-1.9l-2.1-3.5V9A6.5 6.5 0 0 0 12 2.5zm0 18.2a2.6 2.6 0 0 0 2.5-2H9.5a2.6 2.6 0 0 0 2.5 2z"/>
+        </svg>
+        <span class="notif-bell-count"<?= $unread < 1 ? ' hidden' : '' ?>><?= $unread > 0 ? (int)$unread : '' ?></span>
+    </a>
+    <?php
+}
+
 function layout_header(string $title, array $user, string $active = ''): void
 {
     $appName = App::appName();
@@ -197,7 +212,7 @@ function layout_header(string $title, array $user, string $active = ''): void
     // Flashes already read; free session lock so media.php / parallel requests are not blocked
     App::releaseSessionLock();
 
-    $cssV = preg_replace('/\W+/', '', (string)App::VERSION) . '77';
+    $cssV = preg_replace('/\W+/', '', (string)App::VERSION) . '78';
     $helpId = layout_help_id_for_active($active);
     $helpCatalog = layout_help_catalog();
     $wizAuto = false;
@@ -354,11 +369,7 @@ function layout_header(string $title, array $user, string $active = ''): void
             </button>
             <div class="topbar-actions">
                 <span data-tour="tech-mode" title="Field chrome for tablets. Dashboard → Field kit explains Add to Home Screen."><?php layout_tech_mode_toggle(false); ?></span>
-                <span data-tour="notifications">
-                <a class="notif-badge" href="<?= App::e(App::url('pages/notifications.php')) ?>"
-                   title="Notifications"
-                   <?= $unread < 1 ? 'hidden' : '' ?>><?= (int)$unread ?></a>
-                </span>
+                <span data-tour="notifications"><?php layout_notif_bell($unread); ?></span>
             </div>
         </header>
         <main class="content">
@@ -395,9 +406,7 @@ function layout_tech_shell_open(
             <h1 class="page-title"><?= App::e($title) ?></h1>
             <div class="topbar-actions">
                 <?php layout_tech_mode_toggle(true); ?>
-                <a class="notif-badge" href="<?= App::e(App::url('pages/notifications.php')) ?>"
-                   title="Notifications"
-                   <?= $unread < 1 ? 'hidden' : '' ?>><?= (int)$unread ?></a>
+                <?php layout_notif_bell($unread); ?>
             </div>
         </header>
         <main class="content">
@@ -620,7 +629,7 @@ function layout_footer(): void
     $licenseUrl = $githubUrl . '/blob/main/LICENSE';
     $timerOn = class_exists('App', false) && App::requestTimerEnabled();
     $timing = $timerOn ? App::requestTimingSnapshot() : null;
-    $jsV = preg_replace('/\W+/', '', (string)App::VERSION) . '26';
+    $jsV = preg_replace('/\W+/', '', (string)App::VERSION) . '27';
 
     if ($tech):
         $nav = (class_exists('TechMode') && $user)

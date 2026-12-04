@@ -697,6 +697,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'updat
     App::redirect('pages/devices.php?id=' . (int)$_POST['device_id']);
 }
 
+if (
+    $_SERVER['REQUEST_METHOD'] === 'POST'
+    && App::verifyCsrf($_POST['_csrf'] ?? '')
+    && in_array((string)($_POST['action'] ?? ''), [
+        'request_device_delete',
+        'cancel_device_delete',
+        'approve_device_delete',
+        'deny_device_delete',
+    ], true)
+) {
+    $delAction = (string)$_POST['action'];
+    $postedDeviceId = (int)($_POST['device_id'] ?? 0);
+    $postedRequestId = (int)($_POST['request_id'] ?? 0);
+    try {
+        if ($delAction === 'request_device_delete') {
+            $result = DeviceDeleteService::request($user, $postedDeviceId, (string)($_POST['explanation'] ?? ''));
+        } elseif ($delAction === 'cancel_device_delete') {
+            $result = DeviceDeleteService::cancel($user, $postedRequestId);
+        } elseif ($delAction === 'approve_device_delete') {
+            $result = DeviceDeleteService::approve($user, $postedRequestId, (string)($_POST['decision_note'] ?? ''));
+        } else {
+            $result = DeviceDeleteService::deny($user, $postedRequestId, (string)($_POST['decision_note'] ?? ''));
+        }
+    } catch (Throwable $e) {
+        App::log('Device delete action failed: ' . $e->getMessage(), 'error');
+        $result = ['ok' => false, 'message' => 'The deletion request could not be saved.'];
+    }
+    App::flash(!empty($result['ok']) ? 'success' : 'error', (string)($result['message'] ?? 'The deletion request could not be saved.'));
+    if (!empty($result['removed'])) {
+        App::redirect('pages/devices.php');
+    }
+    $backId = (int)($result['device_id'] ?? $postedDeviceId);
+    App::redirect($backId > 0 ? 'pages/devices.php?id=' . $backId : 'pages/devices.php');
+}
+
 // ---- Device detail (view) or form (new / edit) ----
 if ($action === 'new' || $id) {
     $device = null;
@@ -1000,6 +1035,17 @@ if ($action === 'new' || $id) {
         };
 
         $canEditThis = AuthManager::canEditDevice($user, $device);
+        $deleteRequest = null;
+        $canRequestDelete = false;
+        try {
+            $deleteRequest = DeviceDeleteService::pendingForDevice((int)$device['device_id']);
+            $canRequestDelete = DeviceDeleteService::canRequest($user, $device);
+        } catch (Throwable $e) {
+            $deleteRequest = null;
+            $canRequestDelete = false;
+        }
+        $deleteIsRequester = $deleteRequest && (int)$deleteRequest['requested_by'] === (int)$user['user_id'];
+        $deleteCanDecide = $deleteRequest ? DeviceDeleteService::canDecide($user, $deleteRequest) : false;
         $deptColor = trim((string)($device['department_color'] ?? ''));
         if ($deptColor !== '' && $deptColor[0] !== '#') {
             $deptColor = '#' . $deptColor;
@@ -1133,6 +1179,66 @@ if ($action === 'new' || $id) {
         $devJump[] = ['id' => 'lifecycle-events', 'label' => 'Lifecycle'];
         layout_page_jump($devJump, 'Device sections');
         ?>
+
+        <?php if ($deleteRequest): ?>
+        <div class="card mb-2" id="device-delete">
+            <div class="card-header"><h2>Deletion requested</h2></div>
+            <div class="card-body">
+                <p class="mb-0">
+                    <?= App::e((string)($deleteRequest['requested_by_name'] ?: 'A user')) ?>
+                    asked to remove this device from inventory on
+                    <?= App::e((string)$deleteRequest['requested_at']) ?>.
+                    This is not a decommission.
+                </p>
+                <p class="device-delete-reason"><?= App::e((string)$deleteRequest['explanation']) ?></p>
+                <?php if ($deleteCanDecide): ?>
+                    <div class="device-delete-actions">
+                        <form method="post" onsubmit="return confirm('Delete this device from inventory? This does not decommission it.');">
+                            <input type="hidden" name="_csrf" value="<?= App::e(App::csrfToken()) ?>">
+                            <input type="hidden" name="action" value="approve_device_delete">
+                            <input type="hidden" name="request_id" value="<?= (int)$deleteRequest['request_id'] ?>">
+                            <input type="hidden" name="device_id" value="<?= (int)$device['device_id'] ?>">
+                            <button class="btn btn-danger btn-sm" type="submit">Approve and delete</button>
+                        </form>
+                        <form method="post" class="device-delete-actions" style="margin-top:0">
+                            <input type="hidden" name="_csrf" value="<?= App::e(App::csrfToken()) ?>">
+                            <input type="hidden" name="action" value="deny_device_delete">
+                            <input type="hidden" name="request_id" value="<?= (int)$deleteRequest['request_id'] ?>">
+                            <input type="hidden" name="device_id" value="<?= (int)$device['device_id'] ?>">
+                            <input class="form-control" name="decision_note" maxlength="500" placeholder="Note (optional)">
+                            <button class="btn btn-secondary btn-sm" type="submit">Deny</button>
+                        </form>
+                    </div>
+                <?php elseif ($deleteIsRequester): ?>
+                    <p class="text-muted mb-0">Waiting for a different Global Admin to approve this request.</p>
+                    <form method="post" class="device-delete-actions">
+                        <input type="hidden" name="_csrf" value="<?= App::e(App::csrfToken()) ?>">
+                        <input type="hidden" name="action" value="cancel_device_delete">
+                        <input type="hidden" name="request_id" value="<?= (int)$deleteRequest['request_id'] ?>">
+                        <input type="hidden" name="device_id" value="<?= (int)$device['device_id'] ?>">
+                        <button class="btn btn-ghost btn-sm" type="submit">Cancel request</button>
+                    </form>
+                <?php else: ?>
+                    <p class="text-muted mb-0">Waiting for a different Global Admin to approve this request.</p>
+                <?php endif; ?>
+            </div>
+        </div>
+        <?php elseif ($canRequestDelete): ?>
+        <details class="device-delete-fold">
+            <summary class="btn btn-danger btn-sm">Request deletion</summary>
+            <form method="post" class="device-delete-panel">
+                <input type="hidden" name="_csrf" value="<?= App::e(App::csrfToken()) ?>">
+                <input type="hidden" name="action" value="request_device_delete">
+                <input type="hidden" name="device_id" value="<?= (int)$device['device_id'] ?>">
+                <p class="text-muted">This removes the device from inventory. It does not start a decommission. A written reason is required, and a different Global Admin has to approve it.</p>
+                <label for="deviceDeleteExplanation">Why this device should be deleted</label>
+                <textarea class="form-control" id="deviceDeleteExplanation" name="explanation" required minlength="8" maxlength="2000" rows="3"></textarea>
+                <div class="device-delete-actions">
+                    <button class="btn btn-danger btn-sm" type="submit">Submit request</button>
+                </div>
+            </form>
+        </details>
+        <?php endif; ?>
 
         <div class="device-view-grid">
             <!-- Left: images -->

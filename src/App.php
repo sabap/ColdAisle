@@ -12,6 +12,7 @@ require_once __DIR__ . '/Auth/LocalAuth.php';
 require_once __DIR__ . '/Auth/LdapAuth.php';
 require_once __DIR__ . '/Auth/EntraAuth.php';
 require_once __DIR__ . '/Services/AuditService.php';
+require_once __DIR__ . '/Services/DeviceDeleteService.php';
 require_once __DIR__ . '/Services/SettingsService.php';
 require_once __DIR__ . '/Services/Cabinet3dData.php';
 require_once __DIR__ . '/Services/CabinetHealthService.php';

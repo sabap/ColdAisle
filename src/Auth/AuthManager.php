@@ -41,6 +41,7 @@ class AuthManager
         'view_notifications',
         'edit_devices_all',
         'edit_devices_dept',
+        'delete_devices',
         'edit_infrastructure', // floorplan, DCs, rooms, rows, cabinets
         'edit_power',
         'edit_cooling',
@@ -674,6 +675,7 @@ class AuthManager
             ['label' => 'Datacenters / rooms', 'view' => 'view_datacenters', 'edit' => 'edit_infrastructure', 'edit_dept' => null],
             ['label' => 'Cabinets', 'view' => 'view_cabinets', 'edit' => 'edit_infrastructure', 'edit_dept' => null],
             ['label' => 'Devices', 'view' => 'view_devices', 'edit' => 'edit_devices_all', 'edit_dept' => 'edit_devices_dept'],
+            ['label' => 'Delete devices', 'view' => null, 'edit' => 'delete_devices', 'edit_dept' => null, 'edit_title' => 'Request deletion. A different Global Admin must approve it.'],
             ['label' => 'Power', 'view' => 'view_power', 'edit' => 'edit_power', 'edit_dept' => null],
             ['label' => 'Cooling', 'view' => 'view_cooling', 'edit' => 'edit_cooling', 'edit_dept' => null],
             ['label' => 'Cables', 'view' => 'view_cables', 'edit' => 'edit_cables', 'edit_dept' => null],
