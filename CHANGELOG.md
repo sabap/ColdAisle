@@ -19,6 +19,14 @@ See [docs/RELEASING.md](docs/RELEASING.md).
 
 ---
 
+## [1.0.36] - 2026-12-04
+
+### New features
+
+- **Devices:** A role can be flagged to request device deletion. The request needs a written reason, is audited, and a different Global Admin approves it before the device is removed from inventory
+- **Notifications:** The top bar uses a per-user bell, with the unread count at the lower right. Device deletion approvals appear there for Global Admins
+
+---
 ## [1.0.35] - 2026-11-17
 
 ### Bug fixes
